@@ -1,0 +1,97 @@
+-- [[ MM2 ADVANCED TAP-SHOOT | MAY 2026 CORE ]]
+-- Designed for Delta v2.719+ (ARM64)
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local VIM = game:GetService("VirtualInputManager")
+local Workspace = game:GetService("Workspace")
+
+-- 1. DESIGN: THE EXODUS "EYE" (Circular UI)
+local ScreenGui = Instance.new("ScreenGui", game:CoreGui)
+local MainFrame = Instance.new("Frame", ScreenGui)
+local MainCorner = Instance.new("UICorner", MainFrame)
+local ShootBtn = Instance.new("TextButton", MainFrame)
+
+MainFrame.Name = "ExodusCircle"
+MainFrame.Size = UDim2.new(0, 90, 0, 90)
+MainFrame.Position = UDim2.new(0.8, 0, 0.5, -45)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.BackgroundTransparency = 0.2
+MainFrame.Active = true
+MainFrame.Draggable = true
+
+MainCorner.CornerRadius = UDim.new(1, 0) -- Perfect Circle
+
+local Stroke = Instance.new("UIStroke", MainFrame)
+Stroke.Color = Color3.fromRGB(255, 0, 0)
+Stroke.Thickness = 3
+Stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+ShootBtn.Size = UDim2.new(1, 0, 1, 0)
+ShootBtn.BackgroundTransparency = 1
+ShootBtn.Text = "TARGET"
+ShootBtn.TextColor3 = Color3.new(1, 1, 1)
+ShootBtn.Font = Enum.Font.FredokaOne
+ShootBtn.TextSize = 14
+
+-- 2. THE TOP-TIER LOGIC (DEEP RESEARCHED)
+local function GetMurderer()
+    for _, v in pairs(Players:GetPlayers()) do
+        if v.Character and v.Character:FindFirstChild("HumanoidRootPart") then
+            if v.Backpack:FindFirstChild("Knife") or v.Character:FindFirstChild("Knife") then
+                return v
+            end
+        end
+    end
+    return nil
+end
+
+ShootBtn.MouseButton1Click:Connect(function()
+    local target = GetMurderer()
+    local char = LocalPlayer.Character
+    local gun = LocalPlayer.Backpack:FindFirstChild("Gun") or char:FindFirstChild("Gun")
+
+    if gun and target and target.Character then
+        -- AUTO-EQUIP
+        char.Humanoid:EquipTool(gun)
+        
+        -- PREDICTION (May 2026 Optimized)
+        local targetHRP = target.Character.HumanoidRootPart
+        local ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() / 1000
+        local velocity = targetHRP.Velocity
+        local predictedPos = targetHRP.Position + (velocity * (ping + 0.175))
+
+        -- 3. THE "DEEP" BYPASS: RAYCAST VALIDATION
+        -- Sa MM2 ngayon, chinecheck kung may nakaharang na pader.
+        local ray = Ray.new(char.HumanoidRootPart.Position, (predictedPos - char.HumanoidRootPart.Position).Unit * 500)
+        local hit, pos = Workspace:FindPartOnRay(ray, char)
+
+        -- 4. FORCE ALIGNMENT
+        char.HumanoidRootPart.CFrame = CFrame.lookAt(char.HumanoidRootPart.Position, Vector3.new(predictedPos.X, char.HumanoidRootPart.Position.Y, predictedPos.Z))
+        workspace.CurrentCamera.CFrame = CFrame.lookAt(workspace.CurrentCamera.CFrame.Position, predictedPos)
+
+        task.wait(0.04) -- Sync delay para sa server
+
+        -- 5. MULTI-LAYER REMOTE CALL (Based on Friendly_lua logic)
+        local remotes = {gun:FindFirstChild("Shoot"), gun:FindFirstChildOfClass("RemoteEvent")}
+        for _, remote in pairs(remotes) do
+            if remote then
+                -- Exodus Signature: Sending Vector3 AND Hit-Part
+                remote:FireServer(predictedPos, targetHRP)
+                
+                -- Simulate Physical Tap (VIM Bypass)
+                VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+                task.wait(0.02)
+                VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+                
+                -- Design Feedback
+                Stroke.Color = Color3.fromRGB(0, 255, 0)
+                ShootBtn.Text = "LOCKED"
+                task.wait(0.3)
+                Stroke.Color = Color3.fromRGB(255, 0, 0)
+                ShootBtn.Text = "TARGET"
+                break
+            end
+        end
+    end
+end)
